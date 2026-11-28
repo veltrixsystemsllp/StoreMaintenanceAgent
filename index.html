@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order Ticket Resolution Agent</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; background:#f3f4f6; margin:0; padding:24px; }
+  .card { max-width:720px; margin:auto; background:#fff; padding:24px; border-radius:12px; box-shadow:0 2px 10px rgba(0,0,0,.1); }
+  h1 { margin-top:0; font-size:22px; }
+  label { display:block; margin:14px 0 4px; font-weight:600; }
+  select, textarea, input { width:100%; padding:10px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box; font-size:14px; }
+  textarea { height:110px; }
+  button { margin-top:16px; padding:10px 20px; background:#ff9900; border:0; border-radius:6px; font-weight:600; cursor:pointer; }
+  button:disabled { opacity:.6; cursor:wait; }
+  pre { white-space:pre-wrap; background:#f9fafb; border:1px solid #e5e7eb; padding:14px; border-radius:6px; margin-top:20px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Order Ticket Resolution (4-Agent Crew)</h1>
+  <label>API URL (leave blank when served by FastAPI)</label>
+  <input id="api" value="">
+  <label>Order ID</label>
+  <select id="order">
+    <option>A-1001</option>
+    <option>A-1002</option>
+    <option>A-1003</option>
+  </select>
+  <label>Customer ticket</label>
+  <textarea id="ticket">My order is not what I expected and I want a refund.</textarea>
+  <label>Send result to email (optional)</label>
+  <input id="email" type="email" placeholder="you@example.com">
+  <button id="btn" onclick="submitTicket()">Resolve ticket</button>
+  <pre id="out">Result will appear here...</pre>
+</div>
+<script>
+async function submitTicket() {
+  const btn = document.getElementById('btn'), out = document.getElementById('out');
+  btn.disabled = true; out.textContent = 'Agents are working (this can take a minute)...';
+  try {
+    const res = await fetch(document.getElementById('api').value + '/triage', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({order_id: document.getElementById('order').value, ticket: document.getElementById('ticket').value, email: document.getElementById('email').value || null})
+    });
+    const data = await res.json();
+    out.textContent = res.ok ? data.result + (data.email_status ? '\n\n--- ' + data.email_status : '') : 'Error: ' + (data.detail || res.status);
+  } catch (e) { out.textContent = 'Request failed: ' + e.message; }
+  btn.disabled = false;
+}
+</script>
+</body>
+</html>

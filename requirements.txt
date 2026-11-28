@@ -1,0 +1,4 @@
+crewai
+fastapi
+uvicorn[standard]
+python-dotenv
