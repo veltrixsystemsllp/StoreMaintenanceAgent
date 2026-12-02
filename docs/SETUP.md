@@ -40,23 +40,27 @@ cp .env.example .env
 | Variable | Required | Purpose |
 |----------|----------|---------|
 | `GROQ_API_KEY` | yes | Groq API key (`gsk_...`) |
-| `MODEL` | no | Default `groq/qwen/qwen3-32b` |
+| `MODEL` | no | Default `groq/qwen/qwen3.8-27b` |
+| `DATABASE_URL` | no | Default SQLite under `data/store_maintenance.db` |
 | `SMTP_USER` | for email | From address |
 | `SMTP_PASSWORD` | for email | App password (no spaces) |
 | `SMTP_HOST` | no | Default `smtp.gmail.com` |
 | `SMTP_PORT` | no | Default `587` |
+| `TWILIO_ACCOUNT_SID` | for WhatsApp | Twilio Account SID |
+| `TWILIO_AUTH_TOKEN` | for WhatsApp | Twilio Auth Token |
+| `TWILIO_WHATSAPP_FROM` | no | Default sandbox `whatsapp:+14155238886` |
 
 Rules: no quotes around values, no spaces around `=`. Restart uvicorn after changing `.env`.
 
 ## Run
 
 ```bash
-python -m uvicorn app.main:app --reload
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8001
 ```
 
-- UI: http://127.0.0.1:8000  
-- Health: http://127.0.0.1:8000/health  
-- OpenAPI: http://127.0.0.1:8000/docs  
+- UI: http://127.0.0.1:8001  
+- Health: http://127.0.0.1:8001/health  
+- OpenAPI: http://127.0.0.1:8001/docs  
 
 ## Docker
 
@@ -71,11 +75,11 @@ Open http://localhost:8000. Secrets are passed at runtime; `.env` is not copied 
 
 ```python
 import sys
-sys.path.append(r"/path/to/crewai-fde-agent")
+sys.path.append(r"/path/to/StoreMaintenanceAgent")
 from dotenv import load_dotenv
-load_dotenv(r"/path/to/crewai-fde-agent/.env")
+load_dotenv(r"/path/to/StoreMaintenanceAgent/.env")
 from app.crew import run_ticket
-print(run_ticket("A-1001", "My earbuds stopped working. I want a refund."))
+print(run_ticket("ST-1001", "Freezer aisle 3 (RF-01) is warming up."))
 ```
 
 ## Common failures
@@ -85,16 +89,17 @@ print(run_ticket("A-1001", "My earbuds stopped working. I want a refund."))
 | `Unable to initialize LLM` / Groq model | Ensure `crewai[litellm]` is installed and restart |
 | Invalid API key | Check `GROQ_API_KEY`, restart server |
 | SMTP auth rejected | Use a Gmail App Password, not the account password |
+| WhatsApp failed / Twilio auth | Set `TWILIO_ACCOUNT_SID` and `TWILIO_AUTH_TOKEN`; join Twilio WhatsApp sandbox first |
 | Port 8000 in use | Stop the other process or use another host port with Docker `-p 8080:8000` |
 | Python too new (3.14+) | Use 3.10–3.13 |
 
 ## Smoke test
 
 ```bash
-curl http://127.0.0.1:8000/health
-curl -X POST http://127.0.0.1:8000/triage ^
+curl http://127.0.0.1:8001/health
+curl -X POST http://127.0.0.1:8001/triage ^
   -H "Content-Type: application/json" ^
-  -d "{\"order_id\":\"A-1002\",\"ticket\":\"My package is very late!\"}"
+  -d "{\"store_id\":\"ST-1001\",\"ticket\":\"Freezer aisle 3 (RF-01) is warming up.\"}"
 ```
 
 On macOS/Linux use `\` line continuations instead of `^`.

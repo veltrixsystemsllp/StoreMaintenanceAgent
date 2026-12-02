@@ -2,3 +2,7 @@ crewai[litellm]
 fastapi
 uvicorn[standard]
 python-dotenv
+twilio
+sqlalchemy
+pydantic-settings
+email-validator

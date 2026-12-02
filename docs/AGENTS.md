@@ -2,53 +2,42 @@
 
 ## The four agents
 
-Agents are defined in `app/crew.py` and run with `Process.sequential`. Each task after the first receives prior task output as context.
+Agents are defined in `app/crew.py` and run with `Process.sequential`.
 
 | # | Role | Job | Tool |
 |---|------|-----|------|
-| 1 | Ticket Triage Agent | Classify category, priority, sentiment | none |
-| 2 | Order Investigator | Retrieve order/shipment facts | `order_lookup` |
-| 3 | Resolution Policy Agent | Decide refund / replace / credit / decline; flag human approval | `policy_lookup` |
-| 4 | Customer Response Writer | Write a clear customer email within the decision | none |
+| 1 | Maintenance Ticket Triage Agent | Classify category, priority, urgency, safety flags | none |
+| 2 | Store Asset Investigator | Summarize store/asset facts | none (facts injected in Python) |
+| 3 | Maintenance Policy Agent | Decide SLA, dispatch, temporary controls, approval | none (policy injected in Python) |
+| 4 | Store Response Writer | Write store-manager reply | none |
 
-## Tools
+## Data helpers
 
-Defined in `app/tools.py`:
+Defined in `app/tools.py` (looked up in Python before the crew runs — no LLM tool calls):
 
-- **`order_lookup(order_id)`** — returns the mock order dict or “not found”.
-- **`policy_lookup(query)`** — returns the company policy string (query is ignored; full policy is returned).
+- **`get_store_facts(store_id)`** — store profile and assets
+- **`get_policy()`** — full maintenance dispatch / SLA policy
 
-## Company policy (summary)
+## Policy (summary)
 
-- Returns within **30 days** of delivery for any reason.
-- Late delivery **> 5 days**: 10% refund credit or free cancellation.
-- Marked delivered but not received: carrier investigation; replacement after 48h.
-- Refunds **over $50** require human approval.
-- Beyond 30 days: decline politely; offer a **5%** coupon.
+- Life safety → emergency within **2 hours**
+- Food-safety refrigeration → emergency within **4 hours**; approval if repair over **£500**
+- Safety hazards / hygiene → high priority (**4–8 hours**)
+- Trade operations impact → medium (**24 hours**)
+- Comfort / cosmetic → low (**72 hours** or planned visit)
+- Jobs over **£2,000** need facilities manager approval
 
-## Mock orders
+## Mock stores
 
-| Order ID | Item | Price | Useful scenario |
-|----------|------|-------|-----------------|
-| `A-1001` | Wireless Earbuds | $59.99 | Recent delivery; refund over $50 → human approval |
-| `A-1002` | Laptop Stand | $34.50 | In transit, delayed 6 days → late credit |
-| `A-1003` | Phone Case | $12.00 | Delivered 45 days ago → outside window |
-| `A-1004` | Mechanical Keyboard | $89.00 | In-window return; refund needs approval |
-| `A-1005` | USB-C Hub | $29.99 | Marked delivered; customer says not received |
-| `A-1006` | Running Shoes | $74.50 | In transit, delayed 9 days; high-value late credit |
-| `A-1007` | Water Bottle | $18.00 | Normal return within 30 days |
-| `A-1008` | 4K Monitor | $249.00 | Damaged on arrival; high-value refund |
-| `A-1009` | Desk Lamp | $22.50 | Cancelled; refund pending |
-| `A-1010` | Bluetooth Speaker | $45.00 | Delivered 60 days ago → outside window |
-
-## Example tickets
-
-| Order | Ticket | Expected direction |
-|-------|--------|--------------------|
-| `A-1001` | "My earbuds stopped working after 3 days. I want a refund." | Refund over $50, human approval |
-| `A-1002` | "My package is very late!" | 10% credit or free cancellation |
-| `A-1003` | "I want to return this phone case." | Decline + 5% coupon |
-| `A-1005` | "Tracking says delivered but I never got it." | Investigation / replacement path |
-| `A-1008` | "The monitor arrived with a cracked screen." | Replace/refund with approval over $50 |
-
-Actual wording varies by model; decisions should stay within the policy and order facts.
+| Store ID | Name | Useful scenarios |
+|----------|------|------------------|
+| `ST-1001` | Manchester Trafford Extra | Freezer RF-01 fault |
+| `ST-1002` | Birmingham New Street | Car park lights, loading door |
+| `ST-1003` | Canary Wharf Express | Plumbing leak, POS offline |
+| `ST-1004` | Leeds White Rose | Trip hazard, dairy temp alarm |
+| `ST-1005` | Bristol Cribbs Extra | Fire panel fault |
+| `ST-1006` | Glasgow Silverburn | Cafe AC, cosmetic shelving |
+| `ST-1007` | Cardiff Bay Express | Electrics, hygiene dispenser |
+| `ST-1008` | Newcastle Metrocentre | Frozen island compressor |
+| `ST-1009` | Belfast Knocknagoney | Entrance doors, lighting |
+| `ST-1010` | Reading Oracle | Roof water ingress |

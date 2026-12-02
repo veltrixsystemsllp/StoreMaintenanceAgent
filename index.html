@@ -3,57 +3,140 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Order Ticket Resolution Agent</title>
+<title>Store Maintenance Tickets</title>
 <style>
-  body { font-family: Segoe UI, Arial, sans-serif; background:#f3f4f6; margin:0; padding:24px; }
-  .card { max-width:720px; margin:auto; background:#fff; padding:24px; border-radius:12px; box-shadow:0 2px 10px rgba(0,0,0,.1); }
-  h1 { margin-top:0; font-size:22px; }
-  label { display:block; margin:14px 0 4px; font-weight:600; }
-  select, textarea, input { width:100%; padding:10px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box; font-size:14px; }
-  textarea { height:110px; }
-  button { margin-top:16px; padding:10px 20px; background:#ff9900; border:0; border-radius:6px; font-weight:600; cursor:pointer; }
-  button:disabled { opacity:.6; cursor:wait; }
-  pre { white-space:pre-wrap; background:#f9fafb; border:1px solid #e5e7eb; padding:14px; border-radius:6px; margin-top:20px; }
+  :root {
+    --bg: #e8eef2;
+    --card: #ffffff;
+    --ink: #1a2b33;
+    --muted: #5a6b73;
+    --line: #c9d5db;
+    --accent: #00539f;
+    --accent-dark: #003e7a;
+  }
+  body {
+    font-family: "Segoe UI", Tahoma, sans-serif;
+    background:
+      radial-gradient(circle at top left, rgba(0, 83, 159, 0.12), transparent 40%),
+      linear-gradient(180deg, #dfe8ee 0%, var(--bg) 100%);
+    margin: 0;
+    padding: 24px;
+    color: var(--ink);
+  }
+  .card {
+    max-width: 760px;
+    margin: auto;
+    background: var(--card);
+    padding: 28px;
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(26, 43, 51, 0.08);
+    border: 1px solid rgba(0, 83, 159, 0.08);
+  }
+  h1 { margin: 0 0 6px; font-size: 24px; color: var(--accent); }
+  .sub { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+  label { display: block; margin: 14px 0 4px; font-weight: 600; font-size: 14px; }
+  select, textarea, input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    box-sizing: border-box;
+    font-size: 14px;
+    background: #fbfcfd;
+  }
+  textarea { height: 120px; resize: vertical; }
+  button {
+    margin-top: 18px;
+    padding: 11px 22px;
+    background: var(--accent);
+    color: #fff;
+    border: 0;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover { background: var(--accent-dark); }
+  button:disabled { opacity: .6; cursor: wait; }
+  pre {
+    white-space: pre-wrap;
+    background: #f4f7f9;
+    border: 1px solid var(--line);
+    padding: 14px;
+    border-radius: 8px;
+    margin-top: 20px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
 </style>
 </head>
 <body>
 <div class="card">
-  <h1>Order Ticket Resolution (4-Agent Crew)</h1>
+  <h1>Store Maintenance Tickets</h1>
+  <p class="sub">4-agent crew: triage → store/asset facts → SLA policy → store manager reply</p>
+
   <label>API URL (leave blank when served by FastAPI)</label>
   <input id="api" value="">
-  <label>Order ID</label>
-  <select id="order">
-    <option>A-1001</option>
-    <option>A-1002</option>
-    <option>A-1003</option>
-    <option>A-1004</option>
-    <option>A-1005</option>
-    <option>A-1006</option>
-    <option>A-1007</option>
-    <option>A-1008</option>
-    <option>A-1009</option>
-    <option>A-1010</option>
+
+  <label>Store ID</label>
+  <select id="store">
+    <option>ST-1001</option>
+    <option>ST-1002</option>
+    <option>ST-1003</option>
+    <option>ST-1004</option>
+    <option>ST-1005</option>
+    <option>ST-1006</option>
+    <option>ST-1007</option>
+    <option>ST-1008</option>
+    <option>ST-1009</option>
+    <option>ST-1010</option>
   </select>
-  <label>Customer ticket</label>
-  <textarea id="ticket">My order is not what I expected and I want a refund.</textarea>
+  <p class="hint">Examples: ST-1001 freezer, ST-1004 dairy temp alarm, ST-1005 fire panel, ST-1002 car park lights</p>
+
+  <label>Maintenance ticket</label>
+  <textarea id="ticket">Freezer aisle 3 (RF-01) is warming up and alarms are sounding. Need urgent engineer.</textarea>
+
   <label>Send result to email (optional)</label>
   <input id="email" type="email" placeholder="you@example.com">
+
+  <label>Send result to WhatsApp (optional)</label>
+  <input id="whatsapp" type="tel" placeholder="+919876543210">
+  <p class="hint">Use international format. For Twilio sandbox, first send "join &lt;code&gt;" to +1 415 523 8886.</p>
+
   <button id="btn" onclick="submitTicket()">Resolve ticket</button>
   <pre id="out">Result will appear here...</pre>
 </div>
 <script>
 async function submitTicket() {
   const btn = document.getElementById('btn'), out = document.getElementById('out');
-  btn.disabled = true; out.textContent = 'Agents are working (this can take a minute)...';
+  btn.disabled = true;
+  out.textContent = 'Agents are working (this can take a minute)...';
   try {
     const res = await fetch(document.getElementById('api').value + '/triage', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({order_id: document.getElementById('order').value, ticket: document.getElementById('ticket').value, email: document.getElementById('email').value || null})
+      body: JSON.stringify({
+        store_id: document.getElementById('store').value,
+        ticket: document.getElementById('ticket').value,
+        email: document.getElementById('email').value || null,
+        whatsapp: document.getElementById('whatsapp').value || null
+      })
     });
     const data = await res.json();
-    out.textContent = res.ok ? data.result + (data.email_status ? '\n\n--- ' + data.email_status : '') : 'Error: ' + (data.detail || res.status);
-  } catch (e) { out.textContent = 'Request failed: ' + e.message; }
+    if (!res.ok) {
+      const detail = Array.isArray(data.detail)
+        ? data.detail.map(d => (d.loc ? d.loc.join('.') + ': ' : '') + (d.msg || JSON.stringify(d))).join('\n')
+        : (data.detail || res.status);
+      out.textContent = 'Error: ' + detail;
+    } else {
+      let text = 'Ticket #' + data.ticket_id + ' [' + data.status + ']\n\n' + data.result;
+      if (data.email_status) text += '\n\n--- ' + data.email_status;
+      if (data.whatsapp_status) text += '\n\n--- ' + data.whatsapp_status;
+      out.textContent = text;
+    }
+  } catch (e) {
+    out.textContent = 'Request failed: ' + e.message;
+  }
   btn.disabled = false;
 }
 </script>

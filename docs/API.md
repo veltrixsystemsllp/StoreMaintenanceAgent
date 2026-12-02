@@ -1,71 +1,62 @@
 # API Reference
 
-Base URL (local): `http://127.0.0.1:8000`
+Base URL (local): `http://127.0.0.1:8001`
 
-Interactive OpenAPI UI: `http://127.0.0.1:8000/docs`
-
-## `GET /`
-
-Serves the web UI (`index.html`). Not included in the OpenAPI schema.
-
-**Response:** `text/html`
+Interactive OpenAPI UI: `http://127.0.0.1:8001/docs`
 
 ## `GET /health`
 
-Liveness check.
-
-**Response `200`**
-
 ```json
-{"status": "ok"}
+{"status": "ok", "database": "up"}
 ```
+
+## `GET /stores`
+
+Lists seeded stores and assets.
+
+## `GET /stores/{store_id}`
+
+Returns one store. `404` if missing.
 
 ## `POST /triage`
 
-Runs the four-agent crew for an order ticket. Optionally emails the result.
+Validated request body (`TicketCreate`):
 
-### Request body
-
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `order_id` | string | yes | Mock order ID (e.g. `A-1001`) |
-| `ticket` | string | yes | Customer message |
-| `email` | string or null | no | If set, send the agent result to this address |
+| Field | Type | Required | Validation |
+|-------|------|----------|------------|
+| `store_id` | string | yes | `ST-####` |
+| `ticket` | string | yes | 5–4000 chars |
+| `email` | email or null | no | valid email |
+| `whatsapp` | string or null | no | `+` and 10–15 digits |
 
 Example:
 
 ```json
 {
-  "order_id": "A-1002",
-  "ticket": "My package is very late",
-  "email": "you@example.com"
+  "store_id": "ST-1001",
+  "ticket": "Freezer aisle 3 (RF-01) is warming up and alarms are sounding.",
+  "email": "you@example.com",
+  "whatsapp": "+919876543210"
 }
 ```
 
-### Response `200`
+Response:
 
 ```json
 {
-  "result": "...agent-written customer email / resolution text...",
-  "email_status": "Email sent to you@example.com"
+  "ticket_id": 1,
+  "store_id": "ST-1001",
+  "status": "completed",
+  "result": "...",
+  "email_status": null,
+  "whatsapp_status": null
 }
 ```
 
-| Field | Description |
-|-------|-------------|
-| `result` | String output from the crew |
-| `email_status` | `null` if no email requested; success or failure message if requested |
+## `GET /tickets`
 
-### Errors
+Recent persisted tickets.
 
-| Status | When |
-|--------|------|
-| `422` | Invalid body (Pydantic validation) |
-| `500` | Crew/LLM failure; `detail` contains the error string |
+## `GET /tickets/{ticket_id}`
 
-Email failures do **not** fail the HTTP request; they appear in `email_status` (e.g. `Email failed: ...`).
-
-### Notes
-
-- First request can take 30–60 seconds while four agents run.
-- SMTP must be configured in the environment for successful email delivery; see [SETUP.md](SETUP.md).
+One ticket by id.
